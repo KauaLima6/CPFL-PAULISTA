@@ -1,0 +1,327 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="icon" type="image/png" href="https://e7.pngegg.com/pngimages/825/125/png-clipart-cpfl-energia-nyse-cpl-cpfl-atende-fpf-company-text.png">
+
+    <title>CPFL Paulista — Gestão de Relés de Proteção</title>
+</head>
+
+  <title>CPFL Paulista — Gestão de Relés de Proteção | Grupo CPFL Energia</title>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="cpfl-spectrum-bar"></div>
+
+  <!-- TELA DE LOGIN / ACESSO -->
+        
+          <section id="auth-screen" class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <img 
+                src="https://images.seeklogo.com/logo-png/22/1/cpfl-paulista-logo-png_seeklogo-225802.png"
+                alt="CPFL Paulista - Grupo CPFL Energia"
+                class="auth-logo">
+                <p class="auth-subtitle">Uma empresa do grupo CPFL Energia</p>
+        </div>
+
+      <div class="auth-body">
+        <div class="divider-text"><span>Acesso Técnico (Edição e Cadastro)</span></div>
+
+        <div class="auth-tabs">
+          <button type="button" id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">Entrar</button>
+          <button type="button" id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">Cadastrar Técnico</button>
+        </div>
+
+        <form id="form-login" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label for="login-id">Matrícula ou E-mail Corporativo</label>
+            <input type="text" id="login-id" class="form-control" placeholder="Ex: 104892 ou nome@cpfl.com.br" required />
+          </div>
+
+          <div class="form-group">
+            <label for="login-pass">Senha</label>
+            <input type="password" id="login-pass" class="form-control" placeholder="Digite sua senha" required />
+          </div>
+
+          <button type="submit" class="btn-primary">Acessar Sistema Operacional</button>
+          <button type="button" class="btn-demo" onclick="loginDemo()">⚡ Acesso Rápido (Somente Visualização)</button>
+        </form>
+
+        <form id="form-register" class="hidden" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label for="reg-name">Nome Completo</label>
+            <input type="text" id="reg-name" class="form-control" placeholder="Ex: Carlos Eduardo Silva" required />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="reg-mat">Matrícula CPFL</label>
+              <input type="text" id="reg-mat" class="form-control" placeholder="Ex: 109482" required />
+            </div>
+
+            <div class="form-group">
+              <label for="reg-base">Base / Regional</label>
+              <input type="text" id="reg-base" class="form-control" placeholder="Ex: Ribeirão Preto" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-email">E-mail Corporativo</label>
+            <input type="email" id="reg-email" class="form-control" placeholder="nome@cpfl.com.br" required />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-pass">Criar Senha</label>
+            <input type="password" id="reg-pass" class="form-control" placeholder="Mínimo 4 caracteres" minlength="4" required />
+          </div>
+
+          <button type="submit" class="btn-primary">Criar Conta e Entrar</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- APLICATIVO PRINCIPAL -->
+  <div id="app-screen" class="hidden">
+    <header class="app-header">
+      <div class="header-container">
+        <div class="brand-area">
+          <img 
+                src="./img/background-removed.png"
+                alt="CPFL Paulista - Grupo CPFL Energia"
+                class="auth-logo">
+                </div>
+                <div class="system-title">
+  <!-- Ícone de escudo com check -->
+  <svg class="shield-icon" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="shieldGrad" x1="12" y1="0" x2="12" y2="28" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0088d1"/>
+        <stop offset="100%" stop-color="#005596"/>
+      </linearGradient>
+    </defs>
+    <path d="M12 1L2 5.2V12.8C2 19.3 6.27 25.35 12 27C17.73 25.35 22 19.3 22 12.8V5.2L12 1Z" fill="url(#shieldGrad)"/>
+    <path d="M7.5 14.2L10.5 17.2L16.8 10.8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+
+  <span>Proteção e Controle</span>
+</div>
+
+        <div class="header-actions">
+          <span id="user-badge" class="user-pill"></span>
+
+          <button type="button" class="btn-action btn-excel" onclick="exportToExcel()">
+            📊 Exportar Excel (.xlsx)
+          </button>
+
+          <button type="button" id="btn-add-relay" class="btn-action btn-new-relay" onclick="openRelayModal()">
+            ➕ Novo Relé
+          </button>
+
+          <button type="button" id="btn-guest-login" class="btn-action btn-login-switch hidden" onclick="logout()">
+            🔐 Fazer Login
+          </button>
+
+          <button type="button" id="btn-logout" class="btn-action btn-logout" onclick="logout()">
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+    <div class="banner-seguranca">
+      <img src="./img/Gemini_Generated_Image_4f042434d94eb2d4.jpeg" alt="Segurança em primeiro lugar!">
+    </div>
+
+    <div id="readonly-banner" class="readonly-banner hidden">
+      <div class="readonly-banner-inner">
+      </div>
+    </div>
+
+    <main class="main-container">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total de Relés</div>
+          <div class="kpi-value" id="kpi-total">0</div>
+        </div>
+
+        <div class="kpi-card green">
+          <div class="kpi-label">Em Operação</div>
+          <div class="kpi-value" id="kpi-operacao">0</div>
+        </div>
+
+        <div class="kpi-card cyan">
+          <div class="kpi-label">Obras / Subestações</div>
+          <div class="kpi-value" id="kpi-obras">0</div>
+        </div>
+
+        <div class="kpi-card orange">
+          <div class="kpi-label">Comissionamento / Manut.</div>
+          <div class="kpi-value" id="kpi-pendencias">0</div>
+        </div>
+      </section>
+
+      <section class="filters-bar">
+        <input
+          type="text"
+          id="filter-search"
+          class="form-control"
+          placeholder="🔍 Buscar por TAG, Modelo ou Painel..."
+          oninput="renderRelays()"
+        />
+
+        <select id="filter-obra" class="form-control" onchange="renderRelays()">
+          <option value="">Todas as Obras / Subestações</option>
+        </select>
+
+        <select id="filter-status" class="form-control" onchange="renderRelays()">
+          <option value="">Todos os Status</option>
+          <option value="Em Operação">Em Operação</option>
+          <option value="Em Comissionamento">Em Comissionamento</option>
+          <option value="Em Manutenção">Em Manutenção</option>
+          <option value="Reserva / Sobressalente">Reserva / Sobressalente</option>
+        </select>
+      </section>
+
+      <section id="relays-grid" class="relays-grid"></section>
+    </main>
+  </div>
+
+  <!-- MODAL CADASTRO / EDIÇÃO DE RELÉ -->
+  <div id="relay-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Cadastrar Novo Relé</h3>
+        <button type="button" class="btn-close-modal" onclick="closeRelayModal()">✕</button>
+      </div>
+
+      <form id="relay-form" onsubmit="saveRelay(event)">
+        <div class="modal-body">
+          <input type="hidden" id="relay-id" />
+
+          <div class="form-group">
+            <label for="relay-obra">Nome da Obra / Subestação *</label>
+            <input
+              type="text"
+              id="relay-obra"
+              list="obras-datalist"
+              class="form-control"
+              placeholder="Ex: SE VIRADOURO"
+              required
+            />
+            <datalist id="obras-datalist"></datalist>
+            <div class="quick-obras" id="quick-obras-chips"></div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="relay-tag">TAG / Identificação *</label>
+              <input type="text" id="relay-tag" class="form-control" placeholder="Ex: 52-01 / REL-87T-01" required />
+            </div>
+
+            <div class="form-group">
+              <label for="relay-model">Fabricante e Modelo *</label>
+              <input type="text" id="relay-model" class="form-control" placeholder="Ex: SEL-751 / ABB REF615" required />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="relay-ansi">Funções ANSI *</label>
+              <input type="text" id="relay-ansi" class="form-control" placeholder="Ex: 50/51, 50N/51N, 27/59, 79" required />
+            </div>
+
+            <div class="form-group">
+              <label for="relay-panel">Painel / Cubículo / Vão *</label>
+              <input type="text" id="relay-panel" class="form-control" placeholder="Ex: Painel +P02 - Alimentador 03" required />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="relay-voltage">Tensão Auxiliar (Vcc / Vca)</label>
+              <select id="relay-voltage" class="form-control">
+                <option value="125 Vcc">125 Vcc</option>
+                <option value="48 Vcc">48 Vcc</option>
+                <option value="250 Vcc">250 Vcc</option>
+                <option value="127/220 Vca">127/220 Vca</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="relay-status">Status Operacional *</label>
+              <select id="relay-status" class="form-control" required>
+                <option value="Em Operação">Em Operação</option>
+                <option value="Em Comissionamento">Em Comissionamento</option>
+                <option value="Em Manutenção">Em Manutenção</option>
+                <option value="Reserva / Sobressalente">Reserva / Sobressalente</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="relay-photo">Foto do Relé / Etiqueta Frontal (Câmera ou Arquivo)</label>
+            <div class="photo-upload-box">
+              <input
+                type="file"
+                id="relay-photo"
+                accept="image/*"
+                capture="environment"
+                onchange="handlePhotoUpload(event)"
+                style="max-width: 100%;"
+              />
+
+              <p style="font-size: 0.76rem; color: #64748B; margin-top: 6px;">
+                No celular, abre direto a câmera. No computador, selecione a imagem.
+              </p>
+
+              <img id="photo-preview" class="photo-preview hidden" alt="Pré-visualização do relé" />
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="relay-notes">Observações Técnicas / Ajustes / IP</label>
+            <textarea
+              id="relay-notes"
+              class="form-control"
+              rows="2"
+              placeholder="Ex: IP 10.128.45.21 | Firmware R114 | Grupo de ajuste 1 ativo."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeRelayModal()">Cancelar</button>
+          <button type="submit" class="btn-save">💾 Salvar Relé</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL VISUALIZAÇÃO DETALHADA -->
+  <div id="view-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeViewModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="view-modal-title">Detalhes do Equipamento</h3>
+        <button type="button" class="btn-close-modal" onclick="closeViewModal()">✕</button>
+      </div>
+
+      <div class="modal-body" id="view-modal-body"></div>
+      <div class="modal-footer" id="view-modal-footer"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+</body>
+</html>
