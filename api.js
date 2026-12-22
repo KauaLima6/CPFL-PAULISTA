@@ -1,4 +1,3 @@
-
 const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
@@ -12,6 +11,7 @@ require('dotenv').config({
 
 console.log('Arquivo .env existe:', fs.existsSync(path.join(__dirname, '.env')));
 console.log('JWT_SECRET carregado:', Boolean(process.env.JWT_SECRET));
+console.log('GEMINI_API_KEY carregada:', Boolean(process.env.GEMINI_API_KEY));
 
 if (!process.env.JWT_SECRET) {
     console.error('ERRO: JWT_SECRET não foi encontrado no arquivo .env.');
@@ -468,6 +468,112 @@ app.delete(
         }
     }
 );
+
+// ================= LER PLACA COM GEMINI =================
+
+app.post('/api/ler-placa', async (req, res) => {
+    try {
+        const apiKey = process.env.GEMINI_API_KEY;
+        if (!apiKey) {
+            return res.status(500).json({
+                error: 'GEMINI_API_KEY não configurada no servidor.'
+            });
+        }
+
+        const { imageBase64 } = req.body;
+        if (!imageBase64) {
+            return res.status(400).json({
+                error: 'Imagem não enviada.'
+            });
+        }
+
+        // Separa o cabeçalho data:image/jpeg;base64,... do conteúdo base64 puro
+        const match = String(imageBase64).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+        const mimeType = match ? match[1] : 'image/jpeg';
+        const base64Data = match ? match[2] : imageBase64;
+
+        const prompt = `Analise esta foto de placa ou etiqueta de equipamento elétrico de subestação (ex: relé de proteção, disjuntor, transformador, painel).
+Extraia APENAS as informações que estiverem visíveis na imagem e retorne um JSON válido com exatamente estas chaves:
+{
+  "subestacao": "",
+  "bay": "",
+  "numOp": "",
+  "equipamento": "",
+  "marca": "",
+  "tipo": "",
+  "modelo": "",
+  "numSerie": ""
+}
+
+Regras:
+- Se algum campo NÃO aparecer na imagem, deixe como string vazia "".
+- Não invente nem chute informações que não estejam na foto.
+- "marca": fabricante (ex: SEL, ABB, SIEMENS, GE, SCHNEIDER, WEG, ALSTOM).
+- "modelo": código/modelo do equipamento (ex: SEL-751, REF615, 7SJ62).
+- "numSerie": número de série (Serial No, S/N, Nº Série).
+- "numOp": número operacional ou TAG (ex: 52-01, 87T-01).
+- "bay": bay, alimentador, cubículo ou painel.
+- "equipamento": nome do equipamento (ex: Relé de Proteção, Disjuntor).
+- "tipo": tipo ou função (ex: Sobrecorrente, Diferencial).
+- Retorne SOMENTE o JSON, sem crases e sem texto extra.`;
+
+        const geminiResponse = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [
+                        {
+                            parts: [
+                                { text: prompt },
+                                {
+                                    inline_data: {
+                                        mime_type: mimeType,
+                                        data: base64Data
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    generationConfig: {
+                        temperature: 0.1,
+                        responseMimeType: 'application/json'
+                    }
+                })
+            }
+        );
+
+        const geminiData = await geminiResponse.json();
+
+        if (!geminiResponse.ok) {
+            console.error('Erro Gemini API:', geminiData);
+            return res.status(502).json({
+                error: geminiData?.error?.message || 'Erro ao consultar o Gemini.'
+            });
+        }
+
+        const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const cleanJson = rawText.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(cleanJson);
+
+        return res.json({
+            subestacao: parsed.subestacao || '',
+            bay: parsed.bay || '',
+            numOp: parsed.numOp || '',
+            equipamento: parsed.equipamento || '',
+            marca: parsed.marca || '',
+            tipo: parsed.tipo || '',
+            modelo: parsed.modelo || '',
+            numSerie: parsed.numSerie || ''
+        });
+    } catch (error) {
+        console.error('Erro ao ler placa:', error);
+        return res.status(500).json({
+            error: 'Erro ao analisar a imagem da placa.'
+        });
+    }
+});
 
 // ================= SERVIDOR =================
 
