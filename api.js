@@ -249,6 +249,7 @@ app.get('/api/relays', async (req, res) => {
             createdBy: relay.created_by || '',
             updatedAt: new Date(relay.updated_at)
                 .toLocaleString('pt-BR', {
+                    timeZone: 'America/Sao_Paulo',
                     dateStyle: 'short',
                     timeStyle: 'short'
                 })
